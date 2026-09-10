@@ -1,0 +1,9 @@
+音楽：魔王魂（作曲：森田交一）
+ゲームBGM：民族26「ガネーシャ」ループ版
+https://maou.audio/bgm_ethnic26/
+結果ME：ジングル10
+https://maou.audio/se_jingle10/
+利用条件：https://maou.audio/rule/
+BGM取得日：2026-09-09（結果ME：2026-09-08）
+魔王魂素材利用規約に基づきゲームに同梱。OGG配布音源を使用し、AACへ形式変換。ゲーム内で再生音量を調整。
+その他の設置・連鎖・被弾・爆発等SEは scripts/audio.js によるオリジナル合成音。

@@ -1,0 +1,277 @@
+{
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "renderers": [
+    "webgl",
+    "canvas"
+  ],
+  "main": "./script/main.js",
+  "assets": {
+    "main": {
+      "type": "script",
+      "path": "script/main.js",
+      "global": true
+    },
+    "core": {
+      "type": "script",
+      "path": "script/core.js",
+      "global": true
+    },
+    "link": {
+      "type": "audio",
+      "path": "audio/link",
+      "duration": 120,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "hit": {
+      "type": "audio",
+      "path": "audio/hit",
+      "duration": 160,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "tick": {
+      "type": "audio",
+      "path": "audio/tick",
+      "duration": 80,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "blast": {
+      "type": "audio",
+      "path": "audio/blast",
+      "duration": 350,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "bigBlast": {
+      "type": "audio",
+      "path": "audio/bigBlast",
+      "duration": 850,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "megaBlast": {
+      "type": "audio",
+      "path": "audio/megaBlast",
+      "duration": 1100,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "gold": {
+      "type": "audio",
+      "path": "audio/gold",
+      "duration": 360,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "ghost": {
+      "type": "image",
+      "path": "image/ghost.png",
+      "width": 48,
+      "height": 56
+    },
+    "goldGhost": {
+      "type": "image",
+      "path": "image/goldGhost.png",
+      "width": 56,
+      "height": 64
+    },
+    "sealBomb": {
+      "type": "image",
+      "path": "image/sealBomb.png",
+      "width": 32,
+      "height": 40
+    },
+    "purify": {
+      "type": "image",
+      "path": "image/purify.png",
+      "width": 256,
+      "height": 256
+    },
+    "ruins": {
+      "type": "image",
+      "path": "image/ruins.png",
+      "width": 1232,
+      "height": 504
+    },
+    "heroAnimation": {
+      "type": "image",
+      "path": "image/hero-animation.png",
+      "width": 384,
+      "height": 384
+    },
+    "hero-animation": {
+      "type": "script",
+      "path": "script/hero-animation.js",
+      "global": true
+    },
+    "portrait": {
+      "type": "image",
+      "path": "image/portrait.png",
+      "width": 208,
+      "height": 208
+    },
+    "dialogueWindow": {
+      "type": "image",
+      "path": "image/dialogue-window.png",
+      "width": 1774,
+      "height": 887
+    },
+    "ui": {
+      "type": "script",
+      "path": "script/ui.js",
+      "global": true
+    },
+    "intro-scene": {
+      "type": "script",
+      "path": "script/intro-scene.js",
+      "global": true
+    },
+    "play-scene": {
+      "type": "script",
+      "path": "script/play-scene.js",
+      "global": true
+    },
+    "result-scene": {
+      "type": "script",
+      "path": "script/result-scene.js",
+      "global": true
+    },
+    "place": {
+      "type": "audio",
+      "path": "audio/place",
+      "duration": 100,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "survival": {
+      "type": "audio",
+      "path": "audio/survival",
+      "duration": 240,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "dodge": {
+      "type": "audio",
+      "path": "audio/dodge",
+      "duration": 180,
+      "systemId": "sound",
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "gameFont": {
+      "type": "image",
+      "path": "image/game-font.png",
+      "width": 1408,
+      "height": 1496
+    },
+    "fontGlyphs": {
+      "type": "script",
+      "path": "script/font-glyphs.js",
+      "global": true
+    },
+    "fontLicense": {
+      "type": "text",
+      "path": "fonts/OFL.txt"
+    },
+    "portraitIntro": {
+      "type": "image",
+      "path": "image/portrait-intro.png",
+      "width": 190,
+      "height": 190
+    },
+    "gameBgm": {
+      "type": "audio",
+      "path": "audio/maoudamashii-bgm",
+      "duration": 127054,
+      "systemId": "music",
+      "loop": true,
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "resultMe": {
+      "type": "audio",
+      "path": "audio/maoudamashii-result",
+      "duration": 5987,
+      "systemId": "sound",
+      "loop": false,
+      "hint": {
+        "extensions": [
+          ".ogg",
+          ".aac"
+        ]
+      }
+    },
+    "musicCredit": {
+      "type": "text",
+      "path": "audio/MUSIC-CREDITS.txt"
+    }
+  },
+  "environment": {
+    "sandbox-runtime": "3",
+    "nicolive": {
+      "supportedModes": [
+        "ranking"
+      ],
+      "preferredSessionParameters": {
+        "totalTimeLimit": 85
+      }
+    }
+  }
+}
