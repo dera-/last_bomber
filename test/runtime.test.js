@@ -56,7 +56,7 @@ test('start-button PointDown enables scoring and full-chain settlement publishes
 });
 
 test('late PointDown enables only future awards, and several same-frame awards publish individually',t=>{
-  const h=harness(t,{largeChain:true});h.tick(451+305);assert.equal(h.scene.kind,'play');assert.ok(h.state.best>=4);assert.equal(h.score,0);
+  const h=harness(t,{largeChain:true});h.tick(451+365);assert.equal(h.scene.kind,'play');assert.ok(h.state.best>=4);assert.equal(h.score,0);
   const board=h.find(e=>e.touchable);board.onPointMove.fire({point:{x:640,y:405},startDelta:{x:0,y:0}});h.tick();assert.equal(h.state.scoringEnabled,false);
   h.point(board);assert.equal(h.score,0,'do not retroactively award unattended play');
   h.state.add(30,'dodge');assert.equal(h.score,30,'interrupt immediately after award');
@@ -107,3 +107,4 @@ test('result chain count uses largest final group, not historical record',t=>{
  assert.ok(h.find(e=>typeof e.text==='string'&&e.text.includes('最大連鎖 2')));
  assert.equal(h.find(e=>typeof e.text==='string'&&e.text.includes('最大連鎖 20')),undefined);
 });
+

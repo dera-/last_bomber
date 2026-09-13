@@ -95,8 +95,8 @@ module.exports = function (shared, onFinish) {
     var estimateLabel = label("+0", 175, 662, 46, "#ffc790");
     var bombPanel = rect(715, 659, 540, 58, "#30463c");
     var placementHint = label("次の爆弾", 735, 674, 28, "#edf3e8");
-    var bombLabel = label("1.0 秒", 1000, 660, 48, "#c8fa6c");
-    var bombBar = rect(715, 713, 180, 5, "#c8fa6c");
+    var bombLabel = label("3.0 秒", 1000, 660, 48, "#c8fa6c");
+    var bombBar = rect(715, 713, 0, 5, "#c8fa6c");
     var rewards = [], scorePulse = 0, placedTime = 0;
     function reward(text, color) { rewards.unshift({ text: text, color: color, life: 2.8 }); rewards = rewards.slice(0, 3); scorePulse = 0.6; }
     var countdown = label("", 545, 304, 100, "#f8dfa2");

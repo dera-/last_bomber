@@ -4,6 +4,13 @@ var RADIUS = 140;
 function blastRadius(count) { return count >= 10 ? 140 : count >= 6 ? 120 : count >= 2 ? 95 : 70; }
 var GOLD_TIMES = [12, 27, 42, 52];
 var BEHAVIORS = ["chase", "chase", "chase", "chase", "ambush", "ambush", "ambush", "ambush", "flee", "flee"];
+function resultGrade(score, interacted) {
+  if (!interacted || score <= 0) return "G";
+  var thresholds = [250000, 220000, 180000, 140000, 100000, 60000, 30000, 1];
+  var grades = ["SS", "S", "A", "B", "C", "D", "E", "F"];
+  for (var i = 0; i < thresholds.length; i++) if (score >= thresholds[i]) return grades[i];
+  return "G";
+}
 function resultComment(score) {
   if (score >= 220000) return ["ここまで鮮やかに祓えるなんて、私も驚いたわ。", "あなたとなら、どんな除霊の依頼も怖くないわね。"];
   if (score >= 180000) return ["見事な大連鎖。悪霊たちも観念したわね。", "これが、爆破霊媒師の仕事よ。"];
@@ -110,7 +117,7 @@ function plan(bombs, enemies) {
       points += score; steps.push({ bomb: bomb, kills: kills, goldKills: gold, score: score, chain: index + 1, size: group.length, radius: blastRadius(group.length) });
     });
   });
-  var full = bombs.length >= 2 && components.length === 1;
+  var full = bombs.length >= 15 && components.length === 1;
   var bonus = full ? 100 * bombs.length * (bombs.length - 1) : 0;
   return { groups: components, steps: steps, points: points, goldKills: goldKills, full: full, bonus: bonus, total: points + bonus, kills: Object.keys(claimed).length };
 }
@@ -120,7 +127,7 @@ function Game(random, duration) {
   this.bombs = []; this.enemies = []; this.events = []; this.score = 0;
   this.scoringEnabled = true; this.onScoreChanged = null;
   this.best = 0; this.hits = 0; this.dodges = 0; this.invincible = 0; this.dodgeCooldown = 0;
-  this.spawnClock = 2; this.bombClock = 2; this.survivalStep = 0; this.id = 0;
+  this.spawnClock = 2; this.bombClock = 0; this.survivalStep = 0; this.id = 0;
   this.goldSpawned = 0;
   this.behaviorBag = [];
   this.breakdown = { chain: 0, survival: 0, dodge: 0 }; this.finished = false;
@@ -154,8 +161,8 @@ Game.prototype.update = function (dt) {
   var p = this.player, d = distance(p, this.destination), speed = this.invincible > 2.15 ? 150 : 220;
   if (d > 1) { var amount = Math.min(d, speed * dt); p.x += (this.destination.x - p.x) / d * amount; p.y += (this.destination.y - p.y) / d * amount; }
   this.bombClock += dt;
-  if (this.bombClock >= 3) {
-    this.bombClock -= 3; this.bombs.push({ x: p.x, y: p.y, id: ++this.id });
+  if (this.bombClock + 1e-7 >= 3) {
+    this.bombClock = Math.max(0, this.bombClock - 3); this.bombs.push({ x: p.x, y: p.y, id: ++this.id });
     var count = groups(this.bombs)[0].length;
     if (count > this.best) {
       for (var n = Math.max(2, this.best + 1); n <= count; n++) this.add(20 * n + 10, "chain");
@@ -232,9 +239,9 @@ Game.prototype.preview = function () {
       }
     }
   });
-  var full = bombs.length >= 2 && components.length === 1;
+  var full = bombs.length >= 15 && components.length === 1;
   return { groups: components, edges: cache.edges, targeted: targeted, target: target,
     current: components.length ? components[0].length : 0,
     total: points + (full ? 100 * bombs.length * (bombs.length - 1) : 0) };
 };
-module.exports = { Game: Game, groups: groups, plan: plan, multiplier: multiplier, distance: distance, RADIUS: RADIUS, blastRadius: blastRadius, enemyValue: enemyValue, chainTier: chainTier, moveEnemy: moveEnemy, resultComment: resultComment };
+module.exports = { Game: Game, groups: groups, plan: plan, multiplier: multiplier, distance: distance, RADIUS: RADIUS, blastRadius: blastRadius, enemyValue: enemyValue, chainTier: chainTier, moveEnemy: moveEnemy, resultComment: resultComment, resultGrade: resultGrade };

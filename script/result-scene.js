@@ -12,6 +12,8 @@ module.exports = function (shared, summary) {
     ui.rect(40, 140, 1200, 504, "#0d191f");
     ui.label("爆破霊媒師", 60, 40, 48, "#f1db9d");
     ui.artwork(view, "portrait", 72, 192, 208, 208);
+    ui.label("評価", 990, 178, 32, "#c8fa6c");
+    ui.label(core.resultGrade(summary.score, summary.interacted), 990, 216, 64, "#ffe17b");
     ui.label("最終スコア", 320, 178, 32, "#c8fa6c");
     ui.label(ui.number(summary.score) + " pt", 320, 216, 64, "#edf3e8");
     ui.label("除霊 " + summary.kills + "体  /  最大連鎖 " + summary.chainSize + "  /  被弾 " + summary.hits, 320, 298, 32, "#ffc790");

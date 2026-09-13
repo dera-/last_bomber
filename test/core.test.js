@@ -23,7 +23,7 @@ test("all multiplier boundaries", () => {
 });
 test("overlapping blasts count enemies once and forecast equals awarded steps", () => {
   const p = plan([{x:0,y:0},{x:100,y:0},{x:200,y:0},{x:300,y:0}], [{id:1,x:120,y:0},{id:2,x:250,y:0}]);
-  assert.equal(p.kills,2); assert.equal(p.points,1750); assert.equal(p.bonus,1200);
+  assert.equal(p.kills,2); assert.equal(p.points,1750); assert.equal(p.bonus,0);
   assert.equal(p.steps.reduce((n,s)=>n+s.score,0)+p.bonus,p.total);
 });
 test("disconnected groups all detonate; strongest group claims shared target", () => {
@@ -39,15 +39,15 @@ test("60 seconds gives survival milestones, no early game-over and freezes", () 
 });
 test("reaching a previously earned chain does not award again", () => {
   const g = new Game(()=>0,60); g.spawnClock=1000;
-  for(let i=0;i<130;i++) g.update(1/30);
+  for(let i=0;i<190;i++) g.update(1/30);
   assert.equal(g.best,2); assert.equal(g.breakdown.chain,50);
   g.bombs.pop(); g.bombClock=3; g.update(1/30);
   assert.equal(g.breakdown.chain,50);
 });
-test("movement stays in arena and initial bomb appears at one second", () => {
+test("movement stays in arena and initial bomb appears at three seconds", () => {
   const g = new Game(()=>0,60); g.move(-100,-100);
   assert.deepEqual(g.destination,{x:42,y:162});
-  for(let i=0;i<31;i++) g.update(1/30);
+  for(let i=0;i<90;i++) g.update(1/30);
   assert.equal(g.bombs.length,1); assert.ok(g.player.x<640);
 });
 test("gold gets triple base points and group multiplier exactly once", () => {
@@ -182,9 +182,9 @@ test("every added link increases the multiplier and a small full chain cannot cl
   for(let n=1;n<=20;n++) {
     assert.ok(multiplier(n)>last);last=multiplier(n);
     const bombs=Array.from({length:n},(_,id)=>({id,x:id*5,y:0}));
-    assert.equal(plan(bombs,[]).bonus,n>=2?100*n*(n-1):0);
+    assert.equal(plan(bombs,[]).bonus,n>=15?100*n*(n-1):0);
   }
-  assert.equal(plan([{x:0,y:0},{x:20,y:0}],[]).bonus,200);
+  assert.equal(plan([{x:0,y:0},{x:20,y:0}],[]).bonus,0);
   assert.equal(multiplier(20),5.75);
 });
 
@@ -205,4 +205,27 @@ test("cached preview matches settlement after bomb and enemy changes",()=>{
  const first=check();assert.equal(check().edges,first.edges);
  g.enemies[0].x=1250;check();g.bombs.splice(9,1);check();g.bombs[0].y=170;check();
  g.bombs=[{id:100,x:40,y:400}];check();g.bombs=[];check();
+});
+
+test('result grades include every exact boundary and prioritize no interaction',()=>{
+ const grade=require('../script/core').resultGrade;
+ const boundaries=[[1,'F','G'],[30000,'E','F'],[60000,'D','E'],[100000,'C','D'],[140000,'B','C'],[180000,'A','B'],[220000,'S','A'],[250000,'SS','S']];
+ for(const [score,at,below] of boundaries){assert.equal(grade(score,true),at);assert.equal(grade(score-1,true),below);assert.equal(grade(score,false),'G');}
+});
+test('twentieth bomb lands exactly on final frame and never after finish',()=>{
+ const g=new Game(()=>.5,60);g.invincible=1000;
+ for(let i=0;i<1799;i++)g.update(1/30);
+ assert.equal(g.bombs.length,19);assert.equal(g.finished,false);
+ g.update(1/30);assert.equal(g.bombs.length,20);assert.equal(g.finished,true);assert.equal(g.bombClock,0);
+ assert.equal(g.preview().current,20);g.update(1/30);assert.equal(g.bombs.length,20);
+});
+
+
+test('full connection bonus requires fifteen remaining bombs in one group',()=>{
+ for(const [count,bonus] of [[14,0],[15,21000],[16,24000],[20,38000]]) {
+  const g=new Game(()=>.5);g.bombs=Array.from({length:count},(_,id)=>({id,x:100+id,y:400}));
+  assert.equal(plan(g.bombs,[]).bonus,bonus);assert.equal(g.preview().total,bonus);
+  g.bombs[g.bombs.length-1].x=1200;
+  assert.equal(plan(g.bombs,[]).bonus,0);assert.equal(g.preview().total,0);
+ }
 });
