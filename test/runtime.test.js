@@ -24,7 +24,7 @@ function harness(t,options={}) {
   global.g={Scene,E:Entity,Label:Entity,FilledRect:Entity,BitmapFont:Entity,game:{fps:30,vars:{},random:{generate:()=>0.6},pushScene:load,replaceScene:s=>{assert.ok(!pending);pending=s;}}};
   core.Game=function(random,duration){state=new original(random,duration);if(options.largeChain){state.spawnClock=1000;state.invincible=1000;state.goldSpawned=4;state.enemies=[{id:9999,x:640,y:405,gold:true}];}return state;};
   t.after(()=>{core.Game=original;delete global.g;});
-  main({sessionParameter:{totalTimeLimit:options.limit||85}});
+  main({sessionParameter:{totalTimeLimit:options.limit||92}});
   Object.defineProperty(g.game.vars.gameState,'score',{get:()=>value,set:v=>{value=v;writes.push({value:v,frame,modelScore:state&&state.score});},configurable:true});
   const renderer={drawImage(surface,sx,sy,w,h){const im=manifest.assets[surface.id];assert.ok(sx>=0&&sy>=0&&sx+w<=im.width&&sy+h<=im.height);},opacity(){},fillRect(x,y,w,h,color){if(h===3&&y===-1.5)lines.push(color);},save(){},restore(){},transform(){}};
   function render(e){if(e.hidden)return;if(e.fontSize){assert.ok(e.fontSize>=24);for(const c of e.text)assert.ok(e.font.glyphInfo.map[c.codePointAt(0)],"missing glyph: "+c);}if(e.renderSelf)e.renderSelf(renderer);e.children.forEach(render);}
@@ -45,13 +45,13 @@ test('automatic start uses three isolated scenes and untouched player stays at z
 
 test('start-button PointDown enables scoring and full-chain settlement publishes before deadline',t=>{
   const h=harness(t,{largeChain:true});h.tick(30);h.start();assert.equal(h.scene.kind,'play');
-  h.tick(84*30-h.frame);assert.equal(h.scene.kind,'result');assert.equal(h.score,52495);
+  h.tick(84*30-h.frame);assert.equal(h.scene.kind,'result');assert.equal(h.score,54975);
   assert.equal(h.state.score,h.score);assert.equal(h.sounds.filter(s=>s.id==='megaBlast').length,2);
   assert.equal(h.find(e=>typeof e.text==='string'&&/連鎖達成！|金色の悪霊を/.test(e.text)),undefined);assert.ok(h.find(e=>e.text===core.resultComment(h.score)[0]));
   for(const text of ["被弾", "途中 ", "全爆弾接続ボーナス"]) assert.ok(h.find(e=>typeof e.text==="string"&&e.text.includes(text)));
   assert.ok(h.find(e=>e.text===core.resultComment(h.score)[1]));
   assert.ok(h.writes.every(w=>w.value===w.modelScore),'publish exactly at model changes');
-  assert.ok(h.writes.some(w=>w.value===4370+1500),'mid-game score is already published before blasts');
+  assert.ok(h.writes.some(w=>w.value===4370+3980),'mid-game score is already published before blasts');
   const score=h.score;h.tick(300);assert.equal(h.score,score);
 });
 

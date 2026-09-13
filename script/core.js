@@ -207,7 +207,7 @@ Game.prototype.update = function (dt) {
       e.near = false; e.touched = false;
     }
   });
-  var milestone = Math.floor((this.time + 1e-7) / 10), bonuses = [100, 150, 200, 250, 300, 500];
+  var milestone = Math.floor((this.time + 1e-7) / 10), bonuses = [300, 450, 600, 750, 880, 1000];
   while (this.survivalStep < Math.min(milestone, 6)) { var bonus = bonuses[this.survivalStep++]; this.add(bonus, "survival"); this.emit("SURVIVE +" + bonus, "#78dce8"); }
   if (this.time >= this.duration - 1e-7) this.finished = true;
 };

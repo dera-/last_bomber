@@ -34,7 +34,7 @@ test("disconnected groups all detonate; strongest group claims shared target", (
 test("60 seconds gives survival milestones, no early game-over and freezes", () => {
   const g = new Game(()=>0.5,60);
   for(let i=0;i<1800;i++) g.update(1/30);
-  assert.equal(g.finished,true); assert.equal(g.breakdown.survival,1500); assert.ok(g.hits>0);
+  assert.equal(g.finished,true); assert.equal(g.breakdown.survival,3980); assert.ok(g.hits>0);
   const before=JSON.stringify(g); g.update(1); assert.equal(JSON.stringify(g),before);
 });
 test("reaching a previously earned chain does not award again", () => {

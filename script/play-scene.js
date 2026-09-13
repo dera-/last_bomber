@@ -128,7 +128,7 @@ module.exports = function (shared, onFinish) {
         state.update(dt); preview = state.preview();
         heroAnimation.update(dt, state.player.x - previousX, state.player.y - previousY, state.bombClock < previousBombClock, state.hits > previousHits);
         if (state.bombClock < previousBombClock) { placedTime = 0.45; sound("place"); }
-        var names = { chain: "連鎖更新！", survival: "生存ボーナス", dodge: "回避成功！" };
+        var names = { chain: "連鎖更新！", survival: "無被弾ボーナス", dodge: "回避成功！" };
         ["chain", "survival", "dodge"].forEach(function (category) {
           var gained = state.breakdown[category] - before[category];
           if (gained > 0) { reward(names[category] + "  +" + number(gained), category === "chain" ? "#c8fa6c" : "#78dce8"); sound(category === "chain" ? "link" : category === "survival" ? "survival" : "dodge"); }

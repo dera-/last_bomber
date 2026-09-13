@@ -2,7 +2,7 @@
 var createIntro = require("./intro-scene"), createPlay = require("./play-scene"), createResult = require("./result-scene");
 module.exports = function (param) {
   var game = g.game, session = (param && param.sessionParameter) || {};
-  var limit = Number(session.totalTimeLimit) || 85;
+  var limit = Number(session.totalTimeLimit) || 92;
   var introDuration = Math.min(15, Math.max(0, limit - 10));
   var shared = { game: game, interacted: false, state: null, introDuration: introDuration,
     duration: Math.max(1, Math.min(60, limit - introDuration - 10)) };
