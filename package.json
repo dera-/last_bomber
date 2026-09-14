@@ -5,9 +5,12 @@
   "description": "ニコ生ランキングゲーム 爆破霊媒師",
   "scripts": {
     "start": "akashic serve -p 3301 -B",
-    "test": "node test/core.test.js && node test/runtime.test.js && node test/hero-animation.test.js",
-    "check": "node --check script/core.js && node --check script/hero-animation.js && node --check script/intro-scene.js && node --check script/main.js && node --check script/play-scene.js && node --check script/result-scene.js && node --check script/ui.js && node --check script/font-glyphs.js",
+    "test": "node test/core.test.js && node test/runtime.test.js && node test/hero-animation.test.js && node test/audio-settings.test.js",
+    "check": "node --check script/core.js && node --check script/hero-animation.js && node --check script/intro-scene.js && node --check script/main.js && node --check script/play-scene.js && node --check script/result-scene.js && node --check script/ui.js && node --check script/font-glyphs.js && node --check script/audio-settings.js",
     "preexport": "node -e \"require('fs').mkdirSync('dist',{recursive:true})\"",
     "export": "akashic export zip --output dist/bakuha-reibaishi.zip --force"
+  },
+  "dependencies": {
+    "@akashic-extension/instance-storage": "^1.0.0"
   }
 }

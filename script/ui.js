@@ -78,7 +78,7 @@ module.exports = function (scene, imageIds) {
         var background = rect(0, 0, 165, 58, "#30463c", button);
         var text = label("", 9, 10, 32, "#edf3e8", button);
         function refresh() { set(text, kind.toUpperCase() + (shared.audio[kind] ? " ON" : " OFF")); background.cssColor = shared.audio[kind] ? "#30463c" : "#3c3843"; background.modified(); }
-        button.onPointDown.add(function () { shared.audio[kind] = !shared.audio[kind]; refresh(); if (onChange) onChange(kind); });
+        button.onPointDown.add(function () { shared.audio[kind] = !shared.audio[kind]; refresh(); if (onChange) onChange(kind); if (shared.saveAudio) shared.saveAudio(); });
         refresh();
       });
     }

@@ -201,7 +201,7 @@ Game.prototype.update = function (dt) {
   }
   this.enemies.forEach(function (e) {
     var velocity = 32 + 16 * self.time / self.duration;
-    moveEnemy(e, p, self.bombs, velocity, dt, self.random, self.enemies);
+    moveEnemy(e, { x: p.x, y: p.y + CONTACT_OFFSET_Y }, self.bombs, velocity, dt, self.random, self.enemies);
     var ed = distance(p, e);
     if (ed < 50) e.near = true;
     var contactDistance = distance({ x: p.x, y: p.y + CONTACT_OFFSET_Y }, e);

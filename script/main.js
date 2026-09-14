@@ -11,6 +11,8 @@ module.exports = function (param) {
     shared.interacted = true;
     if (shared.state) shared.state.scoringEnabled = true;
   };
+  var settings;
+  shared.saveAudio = function () { if (settings) settings.save(); };
   var started = false, finished = false;
   game.pushScene(createIntro(shared, function () {
     if (started) return; started = true;
@@ -19,5 +21,8 @@ module.exports = function (param) {
       shared.state = null;
       game.replaceScene(createResult(shared, summary));
     }));
-  }));
+  }), { prepare: function (done) {
+    settings = require("./audio-settings")(shared.audio, require("@akashic-extension/instance-storage").instanceStorage);
+    settings.load().then(done, done);
+  } });
 };

@@ -261,6 +261,11 @@
     "musicCredit": {
       "type": "text",
       "path": "audio/MUSIC-CREDITS.txt"
+    },
+    "audioSettings": {
+      "type": "script",
+      "path": "script/audio-settings.js",
+      "global": true
     }
   },
   "environment": {
@@ -272,6 +277,24 @@
       "preferredSessionParameters": {
         "totalTimeLimit": 95
       }
+    },
+    "external": {
+      "instanceStorageLimited": "0"
     }
+  },
+  "globalScripts": [
+    "node_modules/@akashic-extension/instance-storage/lib/impl/EmptyInstanceStoragePlugin.js",
+    "node_modules/@akashic-extension/instance-storage/lib/impl/InstanceStorage.js",
+    "node_modules/@akashic-extension/instance-storage/lib/impl/create.js",
+    "node_modules/@akashic-extension/instance-storage/lib/impl/index.js",
+    "node_modules/@akashic-extension/instance-storage/lib/impl/promisify.js",
+    "node_modules/@akashic-extension/instance-storage/lib/index.js",
+    "node_modules/@akashic-extension/instance-storage/lib/types/InstanceStorageLike.js",
+    "node_modules/@akashic-extension/instance-storage/lib/types/InstanceStorageLimitedPluginLike.js",
+    "node_modules/@akashic-extension/instance-storage/lib/types/PromisifiedInstanceStorageLike.js",
+    "node_modules/@akashic-extension/instance-storage/lib/types/index.js"
+  ],
+  "moduleMainScripts": {
+    "@akashic-extension/instance-storage": "node_modules/@akashic-extension/instance-storage/lib/index.js"
   }
 }

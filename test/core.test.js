@@ -251,3 +251,10 @@ test('bomb evasion starts below 140px and is inactive at the boundary',()=>{
   assert.equal(e.x<500,evades);
  }
 });
+
+test('chaser approaching stationary player from below reaches offset hit circle',()=>{
+ const g=new Game(()=>.5);g.spawnClock=1000;g.goldSpawned=4;
+ g.enemies=[{id:1,x:640,y:460,behavior:'chase'}];
+ for(let i=0;i<90;i++)g.update(1/30);
+ assert.ok(g.hits>0,'must not stop on the 16px boundary at player feet');
+});
