@@ -235,9 +235,9 @@ test('full connection bonus requires fifteen remaining bombs in one group',()=>{
 });
 
 
-test('contact circle is shifted 16px upward with radius 14',()=>{
- const core=require('../script/core');assert.equal(core.CONTACT_RADIUS,14);assert.equal(core.CONTACT_OFFSET_Y,-16);
- for(const [dx,dy,hit] of [[13.9,-16,true],[14,-16,false],[0,-29.9,true],[0,3,false]]) {
+test('contact circle is shifted 16px upward with radius 16',()=>{
+ const core=require('../script/core');assert.equal(core.CONTACT_RADIUS,16);assert.equal(core.CONTACT_OFFSET_Y,-16);
+ for(const [dx,dy,hit] of [[15.9,-16,true],[16,-16,false],[0,-31.9,true],[0,3,false]]) {
   const g=new Game(()=>.5,60);g.spawnClock=1000;
   g.enemies=[{id:1,x:g.player.x+dx,y:g.player.y+dy,behavior:'ambush',home:{x:g.player.x+dx,y:g.player.y+dy}}];
   g.update(0);assert.equal(g.hits,hit?1:0);

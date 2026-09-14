@@ -1,7 +1,7 @@
 "use strict";
 
 var RADIUS = 140;
-var CONTACT_RADIUS = 14, CONTACT_OFFSET_Y = -16;
+var CONTACT_RADIUS = 16, CONTACT_OFFSET_Y = -16;
 function blastRadius(count) { return count >= 10 ? 140 : count >= 6 ? 120 : count >= 2 ? 95 : 70; }
 var GOLD_TIMES = [12, 27, 42, 52];
 var BEHAVIORS = ["chase", "chase", "chase", "ambush", "ambush", "ambush", "ambush", "wander", "wander", "flee"];
