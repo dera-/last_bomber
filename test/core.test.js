@@ -71,13 +71,13 @@ test("large chain thresholds use connected group size", () => {
   assert.ok(plan(bombs,[]).steps.every(s=>chainTier(s.size)===1));
 });
 
-test("each ten spawns contain four chasers, four proximity attackers and two bomb evaders", () => {
+test("each ten spawns contain three chasers, four proximity attackers, two dispersers and one bomb evader", () => {
   const g = new Game(() => 0.6, 60);
   for (let i = 0; i < 1800; i++) g.update(1 / 30);
   const types = g.enemies.map(e => e.behavior);
   assert.ok(types.length >= 20);
-  for (let i = 0; i + 10 <= types.length; i += 10) assert.deepEqual(types.slice(i,i+10).sort(), ["ambush","ambush","ambush","ambush","chase","chase","chase","chase","flee","flee"]);
-  assert.ok(g.enemies.filter(e=>e.gold).every(e=>["chase","flee","ambush"].includes(e.behavior)));
+  for (let i = 0; i + 10 <= types.length; i += 10) assert.deepEqual(types.slice(i,i+10).sort(), ["ambush","ambush","ambush","ambush","chase","chase","chase","flee","wander","wander"]);
+  assert.ok(g.enemies.filter(e=>e.gold).every(e=>["chase","flee","ambush","wander"].includes(e.behavior)));
 });
 
 test("chaser approaches player", () => {
@@ -86,15 +86,19 @@ test("chaser approaches player", () => {
   assert.equal(distance(enemy,p),94);
 });
 
-test("proximity attacker pursues within 180px and resumes dispersal outside", () => {
-  const enemy={id:2,x:500,y:400,behavior:'ambush'};
-  moveEnemy(enemy,{x:320,y:400},[],60,0.1,()=>0.5);
-  assert.equal(enemy.x,494);assert.equal(enemy.y,400);
-  const wander={...enemy,behavior:'wander'};
-  moveEnemy(enemy,{x:900,y:400},[],60,0.1,()=>0.5);
-  moveEnemy(wander,{x:900,y:400},[],60,0.1,()=>0.5);
-  assert.equal(enemy.x,wander.x);assert.equal(enemy.y,wander.y);
-  assert.deepEqual(enemy.roamTarget,wander.roamTarget);
+test("guard pursues by home radius, returns even when player is nearby, and waits",()=>{
+ const e={id:2,x:500,y:400,behavior:'ambush',home:{x:500,y:400}};
+ moveEnemy(e,{x:640,y:400},[],60,1,()=>.5);assert.equal(e.x,560);
+ moveEnemy(e,{x:641,y:400},[],60,1,()=>.5);assert.equal(e.x,500);
+ for(let i=0;i<100;i++)moveEnemy(e,{x:900,y:400},[],60,.1,()=>.5);
+ assert.equal(e.x,500);assert.equal(e.y,400);assert.deepEqual(e.home,{x:500,y:400});
+ moveEnemy(e,{x:600,y:400},[],60,1,()=>.5);assert.equal(e.x,560);
+});
+test("guard selects an interior post once and settles without overshooting",()=>{
+ const e={id:4,x:22,y:400,behavior:'ambush'};
+ moveEnemy(e,{x:-1000,y:-1000},[],60,.1,()=>.5);const home={...e.home};
+ for(let i=0;i<1000;i++)moveEnemy(e,{x:-1000,y:-1000},[],60,.1,()=>.5);
+ assert.deepEqual(e.home,home);assert.equal(e.x,home.x);assert.equal(e.y,home.y);
 });
 
 test("dispersal ignores player position, leaves walls, and stays inside arena", () => {
@@ -151,8 +155,8 @@ test("enemy population is bounded and normal spawning stops for the final ten se
     if(frame>1500)assert.equal(normal,normalAt50);
   }
   assert.equal(game.enemies.length,66); assert.equal(game.goldSpawned,4);
-  assert.ok(game.enemies.filter(e=>e.behavior==="chase").length>=24);
-  assert.ok(game.enemies.filter(e=>e.behavior==="flee").length>=12);
+  assert.ok(game.enemies.filter(e=>e.behavior==="chase").length>=18);
+  assert.ok(game.enemies.filter(e=>e.behavior==="flee").length>=6);
   assert.ok(game.enemies.filter(e=>e.behavior==="ambush").length>=18);
 });
 
@@ -165,15 +169,15 @@ test("movement recovers quickly during remaining damage invulnerability", () => 
   assert.ok(game.invincible>0);
 });
 
-test("hits deduct 1000 once per invulnerability period, publish immediately and clamp at zero", () => {
-  const game=new Game(()=>0.5,60);game.spawnClock=1000;game.score=1200;
+test("hits deduct 500 once per invulnerability period, publish immediately and clamp at zero", () => {
+  const game=new Game(()=>0.5,60);game.spawnClock=1000;game.score=700;
   const published=[];game.onScoreChanged=score=>published.push(score);
-  game.enemies=[{id:1,x:640,y:405,behavior:'chase'}];
+  game.enemies=[{id:1,x:640,y:389,behavior:'chase'}];
   game.update(1/30);assert.equal(game.score,200);assert.deepEqual(published,[200]);
   game.update(1/30);assert.equal(game.score,200);assert.equal(game.hits,1);
-  game.invincible=0;game.enemies[0].x=game.player.x;game.enemies[0].y=game.player.y;
+  game.invincible=0;game.enemies[0].x=game.player.x;game.enemies[0].y=game.player.y-16;
   game.update(1/30);assert.equal(game.score,0);assert.deepEqual(published,[200,0]);
-  assert.equal(game.breakdown.damage,-1200);
+  assert.equal(game.breakdown.damage,-700);
   game.scoringEnabled=false;game.add(-1000,'damage');assert.equal(game.score,0);
 });
 
@@ -227,5 +231,23 @@ test('full connection bonus requires fifteen remaining bombs in one group',()=>{
   assert.equal(plan(g.bombs,[]).bonus,bonus);assert.equal(g.preview().total,bonus);
   g.bombs[g.bombs.length-1].x=1200;
   assert.equal(plan(g.bombs,[]).bonus,0);assert.equal(g.preview().total,0);
+ }
+});
+
+
+test('contact circle is shifted 16px upward with radius 14',()=>{
+ const core=require('../script/core');assert.equal(core.CONTACT_RADIUS,14);assert.equal(core.CONTACT_OFFSET_Y,-16);
+ for(const [dx,dy,hit] of [[13.9,-16,true],[14,-16,false],[0,-29.9,true],[0,3,false]]) {
+  const g=new Game(()=>.5,60);g.spawnClock=1000;
+  g.enemies=[{id:1,x:g.player.x+dx,y:g.player.y+dy,behavior:'ambush',home:{x:g.player.x+dx,y:g.player.y+dy}}];
+  g.update(0);assert.equal(g.hits,hit?1:0);
+ }
+});
+
+test('bomb evasion starts below 140px and is inactive at the boundary',()=>{
+ for(const [d,evades] of [[139.9,true],[140,false],[140.1,false]]) {
+  const e={id:1,x:500,y:400,behavior:'flee',roamTarget:{x:900,y:400},roamClock:10};
+  moveEnemy(e,{x:900,y:400},[{x:500+d,y:400}],40,.1,()=>.5,[]);
+  assert.equal(e.x<500,evades);
  }
 });

@@ -17,7 +17,7 @@ module.exports = function (shared, onStart) {
     label("悪霊を避けながら、爆発が連鎖するように", 300, 178, 32, "#edf3e8", overlay);
     label("爆弾を仕掛ける。詳細は下の説明を見て。", 300, 228, 32, "#edf3e8", overlay);
     [60, 465, 870].forEach(function (x) { rect(x, 316, 350, 252, "#203239", overlay); });
-    label("タップで逃げる", 90, 330, 32, "#78dce8", overlay);
+    label("ドラッグで移動", 90, 330, 32, "#78dce8", overlay);
     label("爆弾をつなぐ", 510, 330, 32, "#c8fa6c", overlay);
     label(duration + "秒後に一斉爆破", 890, 330, 32, "#ffc790", overlay);
     var demo = new g.E({ scene: scene }); overlay.append(demo);
@@ -37,8 +37,8 @@ module.exports = function (shared, onStart) {
       });
       return true;
     };
-    label("霊媒師を動かして", 90, 479, 32, "#edf3e8", overlay);
-    label("悪霊から逃げよう", 90, 522, 32, "#edf3e8", overlay);
+    label("指をずらして移動", 90, 479, 32, "#edf3e8", overlay);
+    label("指を離すと停止", 90, 522, 32, "#edf3e8", overlay);
     label("3秒ごとに自動設置", 494, 479, 32, "#edf3e8", overlay);
     label("近い爆弾は線で接続", 490, 522, 32, "#78dce8", overlay);
     label("悪霊を爆弾へ誘導", 900, 479, 32, "#edf3e8", overlay);
@@ -47,6 +47,7 @@ module.exports = function (shared, onStart) {
     var startButton = new g.E({ scene: scene, x: 750, y: 606, width: 420, height: 72, touchable: true }); overlay.append(startButton);
     rect(0, 0, 420, 72, "#496548", startButton);
     label("ゲーム開始", 110, 14, 36, "#ffffff", startButton);
+    ui.audioButtons(shared, 865, 28);
     var started = false;
     function startGame() { if (started) return; started = true; onStart(); }
     startButton.onPointDown.add(function () { shared.recordInteraction(); startGame(); });

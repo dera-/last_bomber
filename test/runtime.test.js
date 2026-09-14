@@ -6,7 +6,7 @@ function harness(t,options={}) {
   const scenes=[],sounds=[],writes=[],lines=[];
   class Trigger {constructor(){this.handlers=[];}add(fn){this.handlers.push(fn);}fire(e){this.handlers.slice().forEach(fn=>fn(e));}}
   class Entity {
-    constructor(p){Object.assign(this,p);this.children=[];this.onPointDown=new Trigger();this.onPointMove=new Trigger();}
+    constructor(p){Object.assign(this,p);this.children=[];this.onPointDown=new Trigger();this.onPointMove=new Trigger();this.onPointUp=new Trigger();}
     append(e){assert.equal(e.scene,this instanceof Scene?this:this.scene);this.children.push(e);}
     hide(){this.hidden=true;}show(){this.hidden=false;}
     modified(){assert.ok(!this.scene.destroyed,'do not update destroyed scene');}invalidate(){this.modified();}
@@ -14,7 +14,7 @@ function harness(t,options={}) {
   class Scene extends Entity {
     constructor(p){super(p);this.onStateChange=new Trigger();this.onLoad=new Trigger();this.onUpdate=new Trigger();this.onPointDownCapture=new Trigger();this.destroyed=false;
       this.kind=p.assetIds.includes('place')?'play':p.assetIds.includes('heroAnimation')?'intro':'result';
-      this.asset={getImageById:id=>{assert.ok(p.assetIds.includes(id));const im=manifest.assets[id];return {width:im.width,height:im.height,asSurface:()=>({id})};},getAudioById:id=>{assert.ok(p.assetIds.includes(id));return {play:()=>{sounds.push({id,frame});return {changeVolume(){},stop(){sounds.push({id,frame,stopped:true});}};}};}};
+      this.asset={getImageById:id=>{assert.ok(p.assetIds.includes(id));const im=manifest.assets[id];return {width:im.width,height:im.height,asSurface:()=>({id})};},getAudioById:id=>{assert.ok(p.assetIds.includes(id));return {play:()=>{const entry={id,frame};sounds.push(entry);return {changeVolume(volume){entry.volume=volume;},stop(){sounds.push({id,frame,stopped:true});}};}};}};
     }
   }
   function load(s){active=s;scenes.push(s);s.onLoad.fire();}
@@ -24,7 +24,7 @@ function harness(t,options={}) {
   global.g={Scene,E:Entity,Label:Entity,FilledRect:Entity,BitmapFont:Entity,game:{fps:30,vars:{},random:{generate:()=>0.6},pushScene:load,replaceScene:s=>{assert.ok(!pending);pending=s;}}};
   core.Game=function(random,duration){state=new original(random,duration);if(options.largeChain){state.spawnClock=1000;state.invincible=1000;state.goldSpawned=4;state.enemies=[{id:9999,x:640,y:405,gold:true}];}return state;};
   t.after(()=>{core.Game=original;delete global.g;});
-  main({sessionParameter:{totalTimeLimit:options.limit||92}});
+  main({sessionParameter:{totalTimeLimit:options.limit||95}});
   Object.defineProperty(g.game.vars.gameState,'score',{get:()=>value,set:v=>{value=v;writes.push({value:v,frame,modelScore:state&&state.score});},configurable:true});
   const renderer={drawImage(surface,sx,sy,w,h){const im=manifest.assets[surface.id];assert.ok(sx>=0&&sy>=0&&sx+w<=im.width&&sy+h<=im.height);},opacity(){},fillRect(x,y,w,h,color){if(h===3&&y===-1.5)lines.push(color);},save(){},restore(){},transform(){}};
   function render(e){if(e.hidden)return;if(e.fontSize){assert.ok(e.fontSize>=24);for(const c of e.text)assert.ok(e.font.glyphInfo.map[c.codePointAt(0)],"missing glyph: "+c);}if(e.renderSelf)e.renderSelf(renderer);e.children.forEach(render);}
@@ -38,7 +38,7 @@ test('automatic start uses three isolated scenes and untouched player stays at z
   h.tick(2);assert.equal(h.scene.kind,'play');assert.ok(h.scenes[0].destroyed);
   h.tick(84*30-h.frame);assert.equal(h.scene.kind,'result');assert.deepEqual(h.scenes.map(s=>s.kind),['intro','play','result']);
   assert.ok(h.scenes[1].destroyed);assert.equal(h.state.score,0);assert.equal(h.score,0);assert.equal(h.writes.length,0);
-  assert.ok(h.find(e=>e.text==='0 pt'));assert.ok(h.find(e=>e.text==='今回は未操作のため、スコアは0点よ。'));
+  assert.ok(h.find(e=>e.text==='0 pt'));assert.ok(h.find(e=>typeof e.text==='string'&&e.text.startsWith('除霊 0体  /')));assert.ok(h.find(e=>e.text==='今回は未操作のため、スコアは0点よ。'));
   assert.equal(h.find(e=>e.text==='残り時間'),undefined,'no gameplay HUD in result scene');
   h.point();h.tick(300);assert.equal(h.score,0,'result clicks cannot claim missed points');
 });
@@ -108,3 +108,33 @@ test('result chain count uses largest final group, not historical record',t=>{
  assert.equal(h.find(e=>typeof e.text==='string'&&e.text.includes('最大連鎖 20')),undefined);
 });
 
+
+test('audio switches persist, mute music immediately and suppress SE and result ME',t=>{
+ const h=harness(t,{largeChain:true});
+ const button=text=>h.find(e=>e.touchable&&e.children.some(c=>c.text===text));
+ h.point(button('BGM ON'));h.point(button('SE ON'));h.start();
+ assert.ok(button('BGM OFF'));assert.ok(button('SE OFF'));
+ const music=h.sounds.find(s=>s.id==='gameBgm');assert.equal(music.volume,0);
+ const destination={...h.state.destination};h.point(button('BGM OFF'));assert.equal(music.volume,.14);assert.deepEqual(h.state.destination,destination);
+ h.tick(100);assert.equal(h.sounds.filter(s=>s.id==='place').length,0);
+ h.point(button('SE OFF'));h.tick(90);assert.ok(h.sounds.some(s=>s.id==='place'&&!s.stopped));
+ h.point(button('SE ON'));assert.ok(h.sounds.some(s=>s.id==='place'&&s.stopped));
+ h.tick(2400);assert.equal(h.scene.kind,'result');assert.equal(h.sounds.filter(s=>s.id==='resultMe').length,0);
+});
+
+test('relative dragging ignores touch position, stops on release and displays current chain',t=>{
+ const h=harness(t,{largeChain:true});h.start();const board=h.find(e=>e.touchable&&e.renderSelf);
+ const start={...h.state.player};board.onPointDown.fire({pointerId:1,point:{x:50,y:200}});assert.deepEqual(h.state.destination,start);
+ board.onPointMove.fire({pointerId:1,startDelta:{x:90,y:-30}});assert.deepEqual(h.state.destination,{x:start.x+90,y:start.y-30});
+ h.tick();board.onPointUp.fire({pointerId:1});assert.deepEqual(h.state.destination,h.state.player);
+ board.onPointDown.fire({pointerId:2,point:{x:1100,y:600}});const origin={...h.state.player};board.onPointMove.fire({pointerId:2,startDelta:{x:-20,y:10}});assert.deepEqual(h.state.destination,{x:origin.x-20,y:origin.y+10});
+ h.state.best=20;h.state.bombs=[{id:100,x:100,y:300},{id:101,x:150,y:300}];h.tick();assert.ok(h.find(e=>e.x===355&&e.y===40&&e.text==='2'));
+ h.tick(2400);assert.equal(h.find(e=>typeof e.text==='string'&&e.text.includes('加算 ')),undefined);assert.ok(h.find(e=>typeof e.text==='string'&&/^途中 .* pt  爆破 .* pt$/.test(e.text)));
+});
+
+test('95 second session retains 60 second gameplay and automatic bonus text',t=>{
+ assert.equal(manifest.environment.nicolive.preferredSessionParameters.totalTimeLimit,95);
+ const h=harness(t,{limit:95,largeChain:true});h.tick(451);assert.equal(h.scene.kind,'play');assert.equal(h.state.duration,60);
+ h.point();h.tick(300);assert.ok(h.find(e=>typeof e.text==='string'&&e.text.startsWith('自動獲得ボーナス')));
+ h.tick(95*30-h.frame);assert.equal(h.scene.kind,'result');
+});

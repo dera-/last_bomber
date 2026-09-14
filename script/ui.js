@@ -71,5 +71,16 @@ module.exports = function (scene, imageIds) {
       };
       parent.append(e); return e;
     }
-    return { view: view, label: label, set: set, rect: rect, number: number, line: line, ring: ring, sprite: sprite, drawHero: drawHero, artwork: artwork, windowImage: windowImage };
+    function audioButtons(shared, x, y, onChange) {
+      ["bgm", "se"].forEach(function (kind, index) {
+        var button = new g.E({ scene: scene, x: x + index * 175, y: y, width: 165, height: 58, touchable: true });
+        view.append(button);
+        var background = rect(0, 0, 165, 58, "#30463c", button);
+        var text = label("", 9, 10, 32, "#edf3e8", button);
+        function refresh() { set(text, kind.toUpperCase() + (shared.audio[kind] ? " ON" : " OFF")); background.cssColor = shared.audio[kind] ? "#30463c" : "#3c3843"; background.modified(); }
+        button.onPointDown.add(function () { shared.audio[kind] = !shared.audio[kind]; refresh(); if (onChange) onChange(kind); });
+        refresh();
+      });
+    }
+    return { audioButtons: audioButtons, view: view, label: label, set: set, rect: rect, number: number, line: line, ring: ring, sprite: sprite, drawHero: drawHero, artwork: artwork, windowImage: windowImage };
 };

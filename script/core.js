@@ -1,9 +1,10 @@
 "use strict";
 
 var RADIUS = 140;
+var CONTACT_RADIUS = 14, CONTACT_OFFSET_Y = -16;
 function blastRadius(count) { return count >= 10 ? 140 : count >= 6 ? 120 : count >= 2 ? 95 : 70; }
 var GOLD_TIMES = [12, 27, 42, 52];
-var BEHAVIORS = ["chase", "chase", "chase", "chase", "ambush", "ambush", "ambush", "ambush", "flee", "flee"];
+var BEHAVIORS = ["chase", "chase", "chase", "ambush", "ambush", "ambush", "ambush", "wander", "wander", "flee"];
 function resultGrade(score, interacted) {
   if (!interacted || score <= 0) return "G";
   var thresholds = [250000, 220000, 180000, 140000, 100000, 60000, 30000, 1];
@@ -28,7 +29,8 @@ function chooseRoamTarget(e, peers, random) {
     peers.forEach(function (other) {
       if (other === e) return;
       cost += Math.max(0, 1 - distance(other, candidate) / 190) * 2;
-      if (other.roamTarget) cost += Math.max(0, 1 - distance(other.roamTarget, candidate) / 130) * 3;
+      var reserved = other.home || other.roamTarget;
+      if (reserved) cost += Math.max(0, 1 - distance(reserved, candidate) / 130) * 3;
     });
     if (cost < bestCost) { bestCost = cost; best = candidate; }
   }
@@ -36,8 +38,20 @@ function chooseRoamTarget(e, peers, random) {
 }
 function moveEnemy(e, player, bombs, speed, dt, random, peers) {
   var dx, dy, behavior = e.behavior || "chase";
-  var pursuing = behavior === "chase" || (behavior === "ambush" && distance(e, player) <= 180);
   peers = peers || [];
+  if (behavior === "ambush") {
+    // Choose one interior post and keep it fixed for this enemy's lifetime.
+    if (!e.home) e.home = chooseRoamTarget(e, peers, random);
+    var target = distance(e.home, player) <= 140 ? player : e.home;
+    var remaining = distance(e, target);
+    if (remaining > 0) {
+      var travel = Math.min(remaining, speed * dt);
+      e.x += (target.x - e.x) / remaining * travel;
+      e.y += (target.y - e.y) / remaining * travel;
+    }
+    return;
+  }
+  var pursuing = behavior === "chase";
   if (pursuing) { dx = player.x - e.x; dy = player.y - e.y; }
   else {
     e.roamClock = (e.roamClock || 0) - dt;
@@ -58,7 +72,7 @@ function moveEnemy(e, player, bombs, speed, dt, random, peers) {
     });
     // Only nearby, unexploded bombs repel these spirits; otherwise they disperse.
     if (behavior === "flee") {
-      var nearest, nearestDistance = 180;
+      var nearest, nearestDistance = 140;
       bombs.forEach(function (bomb) {
         var d = distance(e, bomb);
         if (!bomb.exploded && d < nearestDistance) { nearest = bomb; nearestDistance = d; }
@@ -190,11 +204,12 @@ Game.prototype.update = function (dt) {
     moveEnemy(e, p, self.bombs, velocity, dt, self.random, self.enemies);
     var ed = distance(p, e);
     if (ed < 50) e.near = true;
-    if (ed < 23) {
+    var contactDistance = distance({ x: p.x, y: p.y + CONTACT_OFFSET_Y }, e);
+    if (contactDistance < CONTACT_RADIUS) {
       e.touched = true;
       if (self.invincible === 0) {
         self.hits++; self.invincible = 2.5;
-        var lost = -self.add(-1000, "damage");
+        var lost = -self.add(-500, "damage");
         var dx = (p.x - e.x) / (ed || 1), dy = (p.y - e.y) / (ed || 1);
         p.x = Math.max(42, Math.min(1238, p.x + dx * 48)); p.y = Math.max(162, Math.min(622, p.y + dy * 48));
         var closest = self.bombs.slice().sort(function (a, b) { return distance(p, a) - distance(p, b); })[0];
@@ -244,4 +259,4 @@ Game.prototype.preview = function () {
     current: components.length ? components[0].length : 0,
     total: points + (full ? 100 * bombs.length * (bombs.length - 1) : 0) };
 };
-module.exports = { Game: Game, groups: groups, plan: plan, multiplier: multiplier, distance: distance, RADIUS: RADIUS, blastRadius: blastRadius, enemyValue: enemyValue, chainTier: chainTier, moveEnemy: moveEnemy, resultComment: resultComment, resultGrade: resultGrade };
+module.exports = { Game: Game, groups: groups, plan: plan, multiplier: multiplier, distance: distance, RADIUS: RADIUS, CONTACT_RADIUS: CONTACT_RADIUS, CONTACT_OFFSET_Y: CONTACT_OFFSET_Y, blastRadius: blastRadius, enemyValue: enemyValue, chainTier: chainTier, moveEnemy: moveEnemy, resultComment: resultComment, resultGrade: resultGrade };

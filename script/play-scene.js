@@ -10,12 +10,14 @@ module.exports = function (shared, onFinish) {
     var state = new core.Game(function () { return game.random.generate(); }, duration);
     shared.state = state; state.scoringEnabled = shared.interacted;
     state.onScoreChanged = function (score) { game.vars.gameState.score = score; };
-    var bgm = scene.asset.getAudioById("gameBgm").play(); bgm.changeVolume(0.14);
+    var bgm = scene.asset.getAudioById("gameBgm").play(); bgm.changeVolume(shared.audio.bgm ? 0.14 : 0);
     scene.onStateChange.add(function (state) { if (state === "before-destroyed") bgm.stop(); });
     var phase = "play", clock = 0, elapsed = 0, flashes = [], sparks = [], preview = state.preview();
     var finalPlan, nextStep = 0, kills = 0, explosionChain = 0, midScore = 0, lastSecond = -1;
     var shake = 0, chainCelebration = 0;
-    function sound(id) { var player = scene.asset.getAudioById(id).play(); player.changeVolume(0.22); }
+    var sePlayers = [];
+    var enemyOrder = [], enemySource = null, enemyCount = -1;
+    function sound(id) { if (!shared.audio.se) return; var player = scene.asset.getAudioById(id).play(); player.changeVolume(0.22); sePlayers.push(player); }
     rect(0, 0, 1280, 720, "#101b22");
     var board = new g.E({ scene: scene, width: 1280, height: 720, touchable: true }); view.append(board);
     board.renderSelf = function (r) {
@@ -47,8 +49,6 @@ module.exports = function (shared, onFinish) {
           var end = (progress + 1) / 32 * Math.PI * 2 - Math.PI / 2;
           line(r, { x: state.player.x + Math.cos(angle) * 31, y: state.player.y + Math.sin(angle) * 31 }, { x: state.player.x + Math.cos(end) * 31, y: state.player.y + Math.sin(end) * 31 }, state.bombClock >= 2 ? "#ffd17b" : "#c8fa6c", 5);
         }
-        ring(r, state.destination.x, state.destination.y, 10 + Math.sin(elapsed * 6) * 2, "#83cbbf", 2);
-        line(r, { x: state.destination.x - 16, y: state.destination.y }, { x: state.destination.x + 16, y: state.destination.y }, "#83cbbf", 1);
       }
       state.bombs.forEach(function (b) {
         if (b.exploded) return;
@@ -56,7 +56,12 @@ module.exports = function (shared, onFinish) {
         ring(r, b.x, b.y, 17, linked ? "#a9dc6a" : "#71868a", 2);
         sprite(r, "sealBomb", b.x - 16, b.y - 26, 32, 40);
       });
-      state.enemies.slice().sort(function (a, b) { return (a.gold ? 1 : 0) - (b.gold ? 1 : 0); }).forEach(function (e) {
+      // Membership changes only on spawn/removal; movement cannot change this draw order.
+      if (enemySource !== state.enemies || enemyCount !== state.enemies.length) {
+        enemySource = state.enemies; enemyCount = state.enemies.length;
+        enemyOrder = state.enemies.filter(function (e) { return !e.gold; }).concat(state.enemies.filter(function (e) { return e.gold; }));
+      }
+      enemyOrder.forEach(function (e) {
         var targeted = preview.targeted[e.id];
         if (targeted) ring(r, e.x, e.y, 15, "#825f4f", 1);
         if (e.gold) {
@@ -70,9 +75,13 @@ module.exports = function (shared, onFinish) {
       if (phase !== "result") {
         var p = state.player;
         if (heroAnimation.action === "damage" || state.invincible === 0 || Math.floor(elapsed * 12) % 2 === 0) {
-          ring(r, p.x, p.y, 22, "#89d8ce", 2);
           drawHero(r, p.x, p.y, heroAnimation.frame(), heroAnimation.facing);
         }
+        // Same center and radius as the enemy-center contact test, also visible while blinking.
+        r.save(); r.opacity(0.38);
+        ring(r, p.x, p.y + core.CONTACT_OFFSET_Y, core.CONTACT_RADIUS, "#d2fff1", 1.5);
+        r.fillRect(p.x - 1, p.y + core.CONTACT_OFFSET_Y - 1, 2, 2, "#d2fff1");
+        r.restore();
       }
       flashes.forEach(function (f) {
         var size = 32 + (1 - f.life) * (f.radius * 2 - 32);
@@ -90,13 +99,17 @@ module.exports = function (shared, onFinish) {
     label("残り時間", 1050, 10, 26, "#b7c7bf"); var timeLabel = label("60.0", 1050, 40, 48);
     rect(28, 92, 1224, 4, "#2c3d40"); var timeBar = rect(28, 92, 1224, 4, "#c8fa6c");
     var linkLabel = label("接続 0 / 0個  倍率 ×1.0", 28, 102, 24, "#b7c7bf");
-    var eventLabel = label("タップした場所へ移動", 700, 102, 24, "#c8fa6c"), eventTime = 0;
+    var eventLabel = label("ドラッグで相対移動", 700, 102, 24, "#c8fa6c"), eventTime = 0;
     label("除霊予想", 28, 674, 28, "#b7c7bf");
-    var estimateLabel = label("+0", 175, 662, 46, "#ffc790");
+    var estimateLabel = label("+0", 175, 669, 36, "#ffc790");
     var bombPanel = rect(715, 659, 540, 58, "#30463c");
     var placementHint = label("次の爆弾", 735, 674, 28, "#edf3e8");
     var bombLabel = label("3.0 秒", 1000, 660, 48, "#c8fa6c");
     var bombBar = rect(715, 713, 0, 5, "#c8fa6c");
+    ui.audioButtons(shared, 365, 659, function (kind) {
+      if (kind === "bgm") bgm.changeVolume(shared.audio.bgm ? 0.14 : 0);
+      else if (!shared.audio.se) { sePlayers.forEach(function (player) { player.stop(); }); sePlayers.length = 0; }
+    });
     var rewards = [], scorePulse = 0, placedTime = 0;
     function reward(text, color) { rewards.unshift({ text: text, color: color, life: 2.8 }); rewards = rewards.slice(0, 3); scorePulse = 0.6; }
     var countdown = label("", 545, 304, 100, "#f8dfa2");
@@ -104,15 +117,26 @@ module.exports = function (shared, onFinish) {
     rect(540, 202, 650, 118, "#17272c", chainBanner); rect(540, 202, 650, 5, "#ffe17b", chainBanner);
     var chainTitle = label("", 570, 217, 42, "#ffe17b", chainBanner);
     var chainDetail = label("", 570, 270, 28, "#fff3c9", chainBanner);
-    board.onPointDown.add(function (e) { if (phase === "play") state.move(e.point.x, e.point.y); });
-    board.onPointMove.add(function (e) { if (phase === "play") state.move(e.point.x + e.startDelta.x, e.point.y + e.startDelta.y); });
+    var drag = null;
+    board.onPointDown.add(function (e) {
+      if (phase !== "play" || drag) return;
+      drag = { id: e.pointerId, x: state.player.x, y: state.player.y };
+      state.move(state.player.x, state.player.y);
+    });
+    board.onPointMove.add(function (e) {
+      if (phase === "play" && drag && e.pointerId === drag.id) state.move(drag.x + e.startDelta.x, drag.y + e.startDelta.y);
+    });
+    board.onPointUp.add(function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag = null; if (phase === "play") state.move(state.player.x, state.player.y);
+    });
     function finish() {
       if (phase === "done") return;
       state.add(finalPlan.bonus, "bonus");
       phase = "done";
       onFinish({ score: state.score, midScore: midScore, blastScore: state.breakdown.blast || 0,
         bonus: state.breakdown.bonus || 0, kills: kills, best: state.best, hits: state.hits,
-        goldKills: finalPlan.goldKills, chainSize: finalPlan.groups.length ? finalPlan.groups[0].length : 0,
+        goldKills: shared.interacted ? finalPlan.goldKills : 0, chainSize: finalPlan.groups.length ? finalPlan.groups[0].length : 0,
         interacted: shared.interacted });
     }
     scene.onUpdate.add(function () {
@@ -128,22 +152,22 @@ module.exports = function (shared, onFinish) {
         state.update(dt); preview = state.preview();
         heroAnimation.update(dt, state.player.x - previousX, state.player.y - previousY, state.bombClock < previousBombClock, state.hits > previousHits);
         if (state.bombClock < previousBombClock) { placedTime = 0.45; sound("place"); }
-        var names = { chain: "連鎖更新！", survival: "無被弾ボーナス", dodge: "回避成功！" };
+        var names = { chain: "連鎖更新！", survival: "自動獲得ボーナス", dodge: "回避成功！" };
         ["chain", "survival", "dodge"].forEach(function (category) {
           var gained = state.breakdown[category] - before[category];
           if (gained > 0) { reward(names[category] + "  +" + number(gained), category === "chain" ? "#c8fa6c" : "#78dce8"); sound(category === "chain" ? "link" : category === "survival" ? "survival" : "dodge"); }
         });
         state.events.forEach(function (event) {
           if (event.text.indexOf("HIT") === 0) { set(eventLabel, "被弾！ " + event.text.slice(4) + "点", "#ff887c"); eventTime = 1.7; sound("hit"); }
-          if (event.text === "GOLD") { set(eventLabel, "金色は3倍！ 爆弾へ誘導", "#ffe17b"); eventTime = 4; sound("gold"); }
+          if (event.text === "GOLD") { set(eventLabel, "金色はスコア3倍！", "#ffe17b"); eventTime = 4; sound("gold"); }
         }); state.events.length = 0;
         eventTime -= dt;
         if (eventTime <= 0 && rewards.length) set(eventLabel, rewards[0].text, rewards[0].color);
-        else if (eventTime <= 0) set(eventLabel, !shared.interacted ? "タップして参加！" : state.time > duration - 10 ? "残り10秒！ 敵を爆弾へ！" : state.time < 5 ? "タップで悪霊から逃げよう" : state.best < 2 ? "円の中で次の爆弾を設置" : state.time < 12 ? "線でつながれば連鎖！" : "", "#ffc790");
+        else if (eventTime <= 0) set(eventLabel, !shared.interacted ? "ドラッグして参加！" : state.time > duration - 10 ? "残り10秒！ 敵を爆弾へ！" : state.time < 5 ? "ドラッグで逃げよう" : state.best < 2 ? "円の中で次の爆弾を設置" : state.time < 12 ? "線でつながれば連鎖！" : "", "#ffc790");
         var remaining = Math.max(0, duration - state.time);
         set(timeLabel, remaining.toFixed(1), remaining <= 10 ? "#ffab83" : "#edf3e8");
         timeBar.width = 1224 * remaining / duration; timeBar.modified();
-        set(chainLabel, String(state.best));
+        set(chainLabel, String(preview.current));
         set(targetLabel, preview.target + "体"); set(estimateLabel, "+" + number(preview.total));
         set(linkLabel, "接続 " + preview.current + " / " + state.bombs.length + "個  倍率 ×" + core.multiplier(preview.current).toFixed(2));
         placedTime = Math.max(0, placedTime - dt);
@@ -180,7 +204,8 @@ module.exports = function (shared, onFinish) {
             for (var i = 0; i < (e.gold ? 14 : 7); i++) { var angle = i / (e.gold ? 14 : 7) * Math.PI * 2; sparks.push({ x: e.x, y: e.y, vx: Math.cos(angle) * 130, vy: Math.sin(angle) * 130, life: 1, color: e.gold ? "#ffe17b" : i % 2 ? "#ffbc77" : "#e57b68" }); }
             return false;
           });
-          kills += step.kills.length; state.add(step.score, "blast");
+          if (shared.interacted) kills += step.kills.length;
+          state.add(step.score, "blast");
           if (step.goldKills) reward("金色除霊！ +" + number(Math.round(step.goldKills * 1500 * core.multiplier(step.size))), "#ffe17b");
           set(eventLabel, explosionChain + "連鎖！  " + kills + "体除霊！", "#ffc790");
         }
