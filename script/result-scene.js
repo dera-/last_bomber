@@ -20,7 +20,7 @@ module.exports = function (shared, summary) {
     ui.label("途中 " + ui.number(summary.midScore) + " pt  爆破 " + ui.number(summary.blastScore) + " pt", 320, 342, 32, "#b7c7bf");
     ui.label(summary.bonus > 0 ? "全爆弾接続ボーナス  +" + ui.number(summary.bonus) + " pt" : "", 320, 384, 32, "#c8fa6c");
     ui.windowImage(view, 60, 460, 1160, 164);
-    var comment = summary.interacted ? core.resultComment(summary.score) : ["今回は未操作のため、スコアは0点よ。", "次はドラッグで、一緒に除霊しましょう。"];
+    var comment = summary.interacted ? core.resultComment(summary.score) : ["今回は未操作のため、スコアは0点よ。", "次は一緒に除霊しましょう。"];
     ui.label(comment[0], 90, 485, 32, "#edf3e8");
     ui.label(comment[1], 90, 537, 32, "#edf3e8");
   });
