@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const main=require('../script/main'),core=require('../script/core'),manifest=require('../game.json');
 function harness(t,options={}) {
   const original=core.Game;let state,active,pending,frame=0,value=0;
-  const scenes=[],sounds=[],writes=[],lines=[];
+  const scenes=[],sounds=[],writes=[],lines=[],surfaces=[];
   class Trigger {constructor(){this.handlers=[];}add(fn){this.handlers.push(fn);}fire(e){this.handlers.slice().forEach(fn=>fn(e));}}
   class Entity {
     constructor(p){Object.assign(this,p);this.children=[];this.onPointDown=new Trigger();this.onPointMove=new Trigger();this.onPointUp=new Trigger();}
@@ -21,16 +21,16 @@ function harness(t,options={}) {
   function flush(){if(pending){active.onStateChange.fire("before-destroyed");active.destroyed=true;const next=pending;pending=null;load(next);}}
   function visit(e,fn){fn(e);e.children.forEach(c=>visit(c,fn));}
   function find(fn){let found;visit(active,e=>{if(fn(e))found=e;});return found;}
-  global.g={Scene,E:Entity,Label:Entity,FilledRect:Entity,BitmapFont:Entity,game:{fps:30,vars:{},random:{generate:()=>0.6},pushScene:load,replaceScene:s=>{assert.ok(!pending);pending=s;}}};
+  global.g={Scene,E:Entity,Label:Entity,FilledRect:Entity,BitmapFont:Entity,game:{resourceFactory:{createSurface(width,height){const surface={width,height,fills:0,destroyed:false,renderer(){return {begin(){},end(){},save(){},restore(){},transform(){},fillRect(){surface.fills++;}};},destroy(){this.destroyed=true;}};surfaces.push(surface);return surface;}},fps:30,vars:{},random:{generate:()=>0.6},pushScene:load,replaceScene:s=>{assert.ok(!pending);pending=s;}}};
   core.Game=function(random,duration){state=new original(random,duration);if(options.largeChain){state.spawnClock=1000;state.invincible=1000;state.goldSpawned=4;state.enemies=[{id:9999,x:640,y:405,gold:true}];}return state;};
   t.after(()=>{core.Game=original;delete global.g;});
   main({sessionParameter:{totalTimeLimit:options.limit||95}});
   Object.defineProperty(g.game.vars.gameState,'score',{get:()=>value,set:v=>{value=v;writes.push({value:v,frame,modelScore:state&&state.score});},configurable:true});
-  const renderer={drawImage(surface,sx,sy,w,h){const im=manifest.assets[surface.id];assert.ok(sx>=0&&sy>=0&&sx+w<=im.width&&sy+h<=im.height);},opacity(){},fillRect(x,y,w,h,color){if(h===3&&y===-1.5)lines.push(color);},save(){},restore(){},transform(){}};
+  const renderer={drawImage(surface,sx,sy,w,h){const im=surface.id?manifest.assets[surface.id]:surface;assert.ok(!surface.destroyed);assert.ok(sx>=0&&sy>=0&&sx+w<=im.width&&sy+h<=im.height);},opacity(){},fillRect(x,y,w,h,color){if(h===3&&y===-1.5)lines.push(color);},save(){},restore(){},transform(){}};
   function render(e){if(e.hidden)return;if(e.fontSize){assert.ok(e.fontSize>=24);for(const c of e.text)assert.ok(e.font.glyphInfo.map[c.codePointAt(0)],"missing glyph: "+c);}if(e.renderSelf)e.renderSelf(renderer);e.children.forEach(render);}
   function tick(n=1){for(let i=0;i<n;i++){frame++;active.onUpdate.fire();flush();if(frame%10===0)render(active);}}
   function point(entity){active.onPointDownCapture.fire({point:{x:640,y:405}});if(entity)entity.onPointDown.fire({point:{x:640,y:405}});flush();}
-  return {tick,point,find,scenes,sounds,writes,lines,get state(){return state;},get scene(){return active;},get score(){return value;},get frame(){return frame;},start(){point(find(e=>e.touchable&&e.children.some(c=>c.text==='ゲーム開始')));}};
+  return {tick,point,find,scenes,sounds,writes,lines,surfaces,get state(){return state;},get scene(){return active;},get score(){return value;},get frame(){return frame;},start(){point(find(e=>e.touchable&&e.children.some(c=>c.text==='ゲーム開始')));}};
 }
 
 test('automatic start uses three isolated scenes and untouched player stays at zero through results',t=>{
@@ -137,4 +137,10 @@ test('95 second session retains 60 second gameplay and automatic bonus text',t=>
  const h=harness(t,{limit:95,largeChain:true});h.tick(451);assert.equal(h.scene.kind,'play');assert.equal(h.state.duration,60);
  h.point();h.tick(300);assert.ok(h.find(e=>typeof e.text==='string'&&e.text.startsWith('自動獲得ボーナス')));
  h.tick(95*30-h.frame);assert.equal(h.scene.kind,'result');
+});
+
+test('fixed ring surfaces are prepared once and released on scene transitions',t=>{
+ const h=harness(t,{largeChain:true});assert.equal(h.surfaces.length,4);h.start();assert.ok(h.surfaces.slice(0,4).every(s=>s.destroyed));
+ h.tick(300);assert.equal(h.surfaces.length,8);assert.ok(h.surfaces.every(s=>s.fills===32));
+ h.tick(2400);assert.equal(h.scene.kind,'result');assert.ok(h.surfaces.slice(0,8).every(s=>s.destroyed));
 });

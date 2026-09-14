@@ -16,6 +16,7 @@ module.exports = function (shared, onFinish) {
     var finalPlan, nextStep = 0, kills = 0, explosionChain = 0, midScore = 0, lastSecond = -1;
     var shake = 0, chainCelebration = 0;
     var sePlayers = [];
+    function compactAlive(list) { var count = 0; for (var i = 0; i < list.length; i++) if (list[i].life > 0) list[count++] = list[i]; list.length = count; }
     var enemyOrder = [], enemySource = null, enemyCount = -1;
     function sound(id) { if (!shared.audio.se) return; var player = scene.asset.getAudioById(id).play(); player.changeVolume(0.22); sePlayers.push(player); }
     rect(0, 0, 1280, 720, "#101b22");
@@ -145,8 +146,8 @@ module.exports = function (shared, onFinish) {
       board.x = phase === "explode" ? Math.sin(elapsed * 69) * shake : 0;
       board.y = phase === "explode" ? Math.cos(elapsed * 57) * shake * 0.6 : 0;
       if (chainCelebration === 0) chainBanner.hide();
-      flashes.forEach(function (f) { f.life -= dt * 1.6; }); flashes = flashes.filter(function (f) { return f.life > 0; });
-      sparks.forEach(function (s) { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 1.5; }); sparks = sparks.filter(function (s) { return s.life > 0; });
+      flashes.forEach(function (f) { f.life -= dt * 1.6; }); compactAlive(flashes);
+      sparks.forEach(function (s) { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 1.5; }); compactAlive(sparks);
       if (phase === "play") {
         var before = { chain: state.breakdown.chain, survival: state.breakdown.survival, dodge: state.breakdown.dodge }, previousBombClock = state.bombClock, previousX = state.player.x, previousY = state.player.y, previousHits = state.hits;
         state.update(dt); preview = state.preview();
@@ -212,7 +213,7 @@ module.exports = function (shared, onFinish) {
         if (clock > 0.65) set(countdown, "");
         if (clock >= Math.max(3, 0.3 + finalPlan.steps.length * interval + 0.8)) { finish(); return; }
       }
-      rewards.forEach(function (entry) { entry.life -= dt; }); rewards = rewards.filter(function (entry) { return entry.life > 0; });
+      rewards.forEach(function (entry) { entry.life -= dt; }); compactAlive(rewards);
       var goldEnemies = state.enemies.filter(function (e) { return e.gold; });
       goldLabels.forEach(function (l, i) {
         if (phase !== "play" || !goldEnemies[i]) { l.hide(); return; }

@@ -26,12 +26,30 @@ module.exports = function (scene, imageIds) {
       var length = Math.sqrt(dx * dx + dy * dy);
       ringSegments.push({ x: x, y: y, dx: dx / length, dy: dy / length, length: length });
     }
-    function ring(r, x, y, radius, color, width) {
+    function drawRing(r, x, y, radius, color, width) {
       for (var n = 0; n < 32; n++) {
         var segment = ringSegments[n];
         r.save(); r.transform([segment.dx, segment.dy, -segment.dy, segment.dx, x + segment.x * radius, y + segment.y * radius]);
         r.fillRect(0, -width / 2, segment.length * radius, width, color); r.restore();
       }
+    }
+    // Pre-render frequently repeated small rings once per scene (no growing cache).
+    var ringCache = {};
+    if (g.game.resourceFactory) {
+      [[17,"#a9dc6a",2],[17,"#71868a",2],[15,"#825f4f",1],[16,"#d2fff1",1.5]].forEach(function (spec) {
+        var radius = spec[0], color = spec[1], width = spec[2], pad = Math.ceil(radius + width / 2 + 2);
+        var surface = g.game.resourceFactory.createSurface(pad * 2, pad * 2), renderer = surface.renderer();
+        renderer.begin(); drawRing(renderer, pad, pad, radius, color, width); renderer.end();
+        ringCache[radius + "/" + color + "/" + width] = { surface: surface, pad: pad };
+      });
+      scene.onStateChange.add(function (state) {
+        if (state === "before-destroyed") Object.keys(ringCache).forEach(function (key) { ringCache[key].surface.destroy(); });
+      });
+    }
+    function ring(r, x, y, radius, color, width) {
+      var cached = ringCache[radius + "/" + color + "/" + width];
+      if (cached) r.drawImage(cached.surface, 0, 0, cached.pad * 2, cached.pad * 2, x - cached.pad, y - cached.pad);
+      else drawRing(r, x, y, radius, color, width);
     }
     var images = {};
     imageIds.forEach(function (id) { images[id] = scene.asset.getImageById(id); });
