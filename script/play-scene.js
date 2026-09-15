@@ -93,10 +93,9 @@ module.exports = function (shared, onFinish) {
       sparks.forEach(function (s) { r.fillRect(s.x, s.y, 4 + s.life * 4, 4 + s.life * 4, s.color); });
       return true;
     };
-    var goldLabels = [0, 1, 2, 3].map(function () { var l = label("×3", 0, 0, 24, "#ffe17b"); l.hide(); return l; });
+    var goldLabels = [0, 1, 2, 3].map(function () { var l = label("撃破×3", 0, 0, 24, "#ffe17b"); l.hide(); return l; });
     label("スコア", 28, 10, 26, "#b7c7bf"); var scoreLabel = label("0", 28, 40, 48);
-    label("最大連鎖", 355, 10, 26, "#b6d692"); var chainLabel = label("0", 355, 40, 48, "#c8fa6c");
-    label("除霊対象", 680, 10, 26, "#b7c7bf"); var targetLabel = label("0体", 680, 40, 48, "#ffc790");
+    label("現在の連鎖", 355, 10, 26, "#b6d692"); var chainLabel = label("0", 355, 40, 48, "#c8fa6c");
     label("一斉起爆まで", 1050, 10, 26, "#b7c7bf"); var timeLabel = label("60.0", 1050, 40, 48);
     rect(28, 92, 1224, 4, "#2c3d40"); var timeBar = rect(28, 92, 1224, 4, "#c8fa6c");
     var linkLabel = label("爆弾 0 / 20  接続 0  ×1.00", 28, 102, 24, "#b7c7bf");
@@ -171,7 +170,7 @@ module.exports = function (shared, onFinish) {
         });
         state.events.forEach(function (event) {
           if (event.text.indexOf("HIT") === 0) { set(eventLabel, "被弾！ " + event.text.slice(4) + "点", "#ff887c"); eventTime = 1.7; sound("hit"); }
-          if (event.text === "GOLD") { set(eventLabel, "金色はスコア3倍！", "#ffe17b"); eventTime = 4; sound("gold"); }
+          if (event.text === "GOLD") { set(eventLabel, "金色の撃破得点は通常の3倍！", "#ffe17b"); eventTime = 4; sound("gold"); }
         }); state.events.length = 0;
         eventTime -= dt;
         if (eventTime <= 0 && rewards.length) set(eventLabel, rewards[0].text, rewards[0].color);
@@ -180,7 +179,7 @@ module.exports = function (shared, onFinish) {
         set(timeLabel, remaining > 0 && remaining <= 3 ? String(Math.ceil(remaining)) : remaining.toFixed(1), remaining <= 10 ? "#ffab83" : "#edf3e8");
         timeBar.width = 1224 * remaining / duration; timeBar.modified();
         set(chainLabel, String(preview.current));
-        set(targetLabel, preview.target + "体"); set(estimateLabel, "+" + number(preview.total));
+        set(estimateLabel, "+" + number(preview.total));
         set(linkLabel, "爆弾 " + state.bombs.length + " / " + Math.floor(duration / 3) + "  接続 " + preview.current + "  ×" + core.multiplier(preview.current).toFixed(2));
         placedTime = Math.max(0, placedTime - dt);
         var imminent = state.bombClock >= 2;
@@ -228,7 +227,7 @@ module.exports = function (shared, onFinish) {
       var goldEnemies = state.enemies.filter(function (e) { return e.gold; });
       goldLabels.forEach(function (l, i) {
         if (phase !== "play" || !goldEnemies[i]) { l.hide(); return; }
-        l.x = Math.min(1200, goldEnemies[i].x + 25); l.y = Math.max(145, goldEnemies[i].y - 25); l.modified(); l.show();
+        l.x = Math.min(1120, goldEnemies[i].x + 25); l.y = Math.max(145, goldEnemies[i].y - 25); l.modified(); l.show();
       });
       scorePulse = Math.max(0, scorePulse - dt);
       var scoreSize = scorePulse > 0 ? 54 : 48;
