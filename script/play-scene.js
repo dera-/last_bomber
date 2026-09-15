@@ -97,11 +97,11 @@ module.exports = function (shared, onFinish) {
     label("スコア", 28, 10, 26, "#b7c7bf"); var scoreLabel = label("0", 28, 40, 48);
     label("最大連鎖", 355, 10, 26, "#b6d692"); var chainLabel = label("0", 355, 40, 48, "#c8fa6c");
     label("除霊対象", 680, 10, 26, "#b7c7bf"); var targetLabel = label("0体", 680, 40, 48, "#ffc790");
-    label("残り時間", 1050, 10, 26, "#b7c7bf"); var timeLabel = label("60.0", 1050, 40, 48);
+    label("一斉起爆まで", 1050, 10, 26, "#b7c7bf"); var timeLabel = label("60.0", 1050, 40, 48);
     rect(28, 92, 1224, 4, "#2c3d40"); var timeBar = rect(28, 92, 1224, 4, "#c8fa6c");
-    var linkLabel = label("接続 0 / 0個  倍率 ×1.0", 28, 102, 24, "#b7c7bf");
+    var linkLabel = label("爆弾 0 / 20  接続 0  ×1.00", 28, 102, 24, "#b7c7bf");
     var eventLabel = label("ドラッグで相対移動", 700, 102, 24, "#c8fa6c"), eventTime = 0;
-    label("除霊予想", 28, 674, 28, "#b7c7bf");
+    label("爆破予想", 28, 674, 28, "#b7c7bf");
     var estimateLabel = label("+0", 175, 669, 36, "#ffc790");
     var bombPanel = rect(715, 659, 540, 58, "#30463c");
     var placementHint = label("次の爆弾", 735, 674, 28, "#edf3e8");
@@ -113,6 +113,10 @@ module.exports = function (shared, onFinish) {
     });
     var rewards = [], scorePulse = 0, placedTime = 0;
     function reward(text, color) { rewards.unshift({ text: text, color: color, life: 2.8 }); rewards = rewards.slice(0, 3); scorePulse = 0.6; }
+    var guide = label("悪霊を避けながら動こう！", 430, 146, 32, "#fff3c9");
+    var guideAge = 0, firstBombGuide = false, firstLinkGuide = false;
+    guide.opacity = 0;
+    function showGuide(text) { set(guide, text); guideAge = 0; guide.show(); }
     var countdown = label("", 545, 304, 100, "#f8dfa2");
     var chainBanner = new g.E({ scene: scene }); view.append(chainBanner); chainBanner.hide();
     rect(540, 202, 650, 118, "#17272c", chainBanner); rect(540, 202, 650, 5, "#ffe17b", chainBanner);
@@ -151,6 +155,13 @@ module.exports = function (shared, onFinish) {
       if (phase === "play") {
         var before = { chain: state.breakdown.chain, survival: state.breakdown.survival, dodge: state.breakdown.dodge }, previousBombClock = state.bombClock, previousX = state.player.x, previousY = state.player.y, previousHits = state.hits;
         state.update(dt); preview = state.preview();
+        if (state.time < 10) {
+          if (!firstBombGuide && state.bombClock < previousBombClock) { firstBombGuide = true; showGuide("爆弾は3秒ごとに自動設置"); }
+          else if (!firstLinkGuide && preview.current >= 2) { firstLinkGuide = true; showGuide("爆弾をつないで大連鎖！"); }
+          guideAge += dt;
+          if (guideAge >= 2) guide.hide();
+          else { guide.opacity = Math.min(1, guideAge / 0.2, (2 - guideAge) / 0.3); guide.modified(); }
+        } else guide.hide();
         heroAnimation.update(dt, state.player.x - previousX, state.player.y - previousY, state.bombClock < previousBombClock, state.hits > previousHits);
         if (state.bombClock < previousBombClock) { placedTime = 0.45; sound("place"); }
         var names = { chain: "連鎖更新！", survival: "自動獲得ボーナス", dodge: "回避成功！" };
@@ -164,13 +175,13 @@ module.exports = function (shared, onFinish) {
         }); state.events.length = 0;
         eventTime -= dt;
         if (eventTime <= 0 && rewards.length) set(eventLabel, rewards[0].text, rewards[0].color);
-        else if (eventTime <= 0) set(eventLabel, !shared.interacted ? "ドラッグして参加！" : state.time > duration - 10 ? "残り10秒！ 敵を爆弾へ！" : state.time < 5 ? "ドラッグで逃げよう" : state.best < 2 ? "円の中で次の爆弾を設置" : state.time < 12 ? "線でつながれば連鎖！" : "", "#ffc790");
+        else if (eventTime <= 0) set(eventLabel, !shared.interacted ? "ドラッグして参加！" : state.time > duration - 10 ? "一斉起爆間近！ 悪霊を誘導！" : "", "#ffc790");
         var remaining = Math.max(0, duration - state.time);
-        set(timeLabel, remaining.toFixed(1), remaining <= 10 ? "#ffab83" : "#edf3e8");
+        set(timeLabel, remaining > 0 && remaining <= 3 ? String(Math.ceil(remaining)) : remaining.toFixed(1), remaining <= 10 ? "#ffab83" : "#edf3e8");
         timeBar.width = 1224 * remaining / duration; timeBar.modified();
         set(chainLabel, String(preview.current));
         set(targetLabel, preview.target + "体"); set(estimateLabel, "+" + number(preview.total));
-        set(linkLabel, "接続 " + preview.current + " / " + state.bombs.length + "個  倍率 ×" + core.multiplier(preview.current).toFixed(2));
+        set(linkLabel, "爆弾 " + state.bombs.length + " / " + Math.floor(duration / 3) + "  接続 " + preview.current + "  ×" + core.multiplier(preview.current).toFixed(2));
         placedTime = Math.max(0, placedTime - dt);
         var imminent = state.bombClock >= 2;
         var linkedPlacement = state.bombs.some(function (b) { return core.distance(b, state.player) <= core.RADIUS; });
@@ -178,7 +189,7 @@ module.exports = function (shared, onFinish) {
         set(bombLabel, placedTime > 0 ? "設置！" : Math.max(0, 3 - state.bombClock).toFixed(1) + " 秒", imminent || placedTime > 0 ? "#ffd17b" : "#c8fa6c");
         bombPanel.cssColor = imminent && Math.floor(elapsed * 5) % 2 ? "#5c4930" : "#30463c"; bombPanel.modified();
         bombBar.width = 540 * state.bombClock / 3; bombBar.modified();
-        if (state.finished) { bgm.stop(); phase = "countdown"; clock = 0; finalPlan = core.plan(state.bombs, state.enemies); midScore = state.score; set(bombLabel, "終了"); set(placementHint, "爆弾設置"); set(eventLabel, "操作終了！ まもなく爆破", "#ffc790"); }
+        if (state.finished) { guide.hide(); bgm.stop(); phase = "countdown"; clock = 0; finalPlan = core.plan(state.bombs, state.enemies); midScore = state.score; set(bombLabel, "終了"); set(placementHint, "爆弾設置"); set(eventLabel, "操作終了！ まもなく爆破", "#ffc790"); }
       } else if (phase === "countdown") {
         heroAnimation.update(dt, 0, 0, false, false);
         var second = Math.max(1, 3 - Math.floor(clock / 0.4));

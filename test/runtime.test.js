@@ -144,3 +144,18 @@ test('fixed ring surfaces are prepared once and released on scene transitions',t
  h.tick(300);assert.equal(h.surfaces.length,8);assert.ok(h.surfaces.every(s=>s.fills===32));
  h.tick(2400);assert.equal(h.scene.kind,'result');assert.ok(h.surfaces.slice(0,8).every(s=>s.destroyed));
 });
+
+test('intro emphasizes delayed detonation and first-ten-second guides follow actual events',t=>{
+ const h=harness(t,{largeChain:true});assert.ok(h.find(e=>e.text==='60秒後に一斉爆破するわ！'&&e.fontSize===54));
+ for(const text of ['1. 回避','2. 接続','3. 一斉爆破！'])assert.ok(h.find(e=>e.text===text));
+ h.start();assert.ok(h.find(e=>e.text==='一斉起爆まで'));assert.ok(h.find(e=>e.text==='爆破予想'));
+ const guide=()=>h.find(e=>e.x===430&&e.y===146);
+ assert.equal(guide().text,'悪霊を避けながら動こう！');h.tick(90);assert.equal(guide().text,'爆弾は3秒ごとに自動設置');assert.ok(!guide().hidden);
+ h.tick(90);assert.equal(guide().text,'爆弾をつないで大連鎖！');assert.ok(!guide().hidden);
+ assert.ok(h.find(e=>typeof e.text==='string'&&e.text.startsWith('爆弾 2 / 20  接続 2')));
+ h.tick(121);assert.ok(guide().hidden);
+});
+test('initial guide does not announce a connection when bombs are separated',t=>{
+ const h=harness(t,{largeChain:true});h.start();h.tick(90);h.state.player.x=100;h.state.destination.x=100;h.tick(90);
+ assert.equal(h.state.preview().current,1);assert.notEqual(h.find(e=>e.x===430&&e.y===146).text,'爆弾をつないで大連鎖！');
+});
