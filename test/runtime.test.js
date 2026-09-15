@@ -159,3 +159,10 @@ test('initial guide does not announce a connection when bombs are separated',t=>
  const h=harness(t,{largeChain:true});h.start();h.tick(90);h.state.player.x=100;h.state.destination.x=100;h.tick(90);
  assert.equal(h.state.preview().current,1);assert.notEqual(h.find(e=>e.x===430&&e.y===146).text,'爆弾をつないで大連鎖！');
 });
+
+test('detonation HUD reaches zero at time limit and remains zero at FIRE',t=>{
+ const h=harness(t,{largeChain:true});h.start();h.tick(1799);
+ assert.ok(h.find(e=>e.x===1050&&e.y===40&&e.text==='1'));
+ h.tick();assert.ok(h.find(e=>e.x===1050&&e.y===40&&e.text==='0'));
+ h.tick(36);assert.ok(h.find(e=>e.text==='FIRE!'));assert.ok(h.find(e=>e.x===1050&&e.y===40&&e.text==='0'));
+});

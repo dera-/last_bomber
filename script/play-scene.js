@@ -175,8 +175,8 @@ module.exports = function (shared, onFinish) {
         eventTime -= dt;
         if (eventTime <= 0 && rewards.length) set(eventLabel, rewards[0].text, rewards[0].color);
         else if (eventTime <= 0) set(eventLabel, !shared.interacted ? "ドラッグして参加！" : state.time > duration - 10 ? "一斉起爆間近！ 悪霊を誘導！" : "", "#ffc790");
-        var remaining = Math.max(0, duration - state.time);
-        set(timeLabel, remaining > 0 && remaining <= 3 ? String(Math.ceil(remaining)) : remaining.toFixed(1), remaining <= 10 ? "#ffab83" : "#edf3e8");
+        var remaining = state.finished ? 0 : Math.max(0, duration - state.time);
+        set(timeLabel, remaining <= 3 ? String(Math.ceil(remaining)) : remaining.toFixed(1), remaining <= 10 ? "#ffab83" : "#edf3e8");
         timeBar.width = 1224 * remaining / duration; timeBar.modified();
         set(chainLabel, String(preview.current));
         set(estimateLabel, "+" + number(preview.total));
@@ -193,7 +193,7 @@ module.exports = function (shared, onFinish) {
         heroAnimation.update(dt, 0, 0, false, false);
         var second = Math.max(1, 3 - Math.floor(clock / 0.4));
         if (second !== lastSecond) { lastSecond = second; set(countdown, String(second)); sound("tick"); }
-        if (clock >= 1.2) { phase = "explode"; clock = 0; set(countdown, "FIRE!"); countdown.x = 478; countdown.modified(); }
+        if (clock >= 1.2) { phase = "explode"; clock = 0; set(timeLabel, "0"); set(countdown, "FIRE!"); countdown.x = 478; countdown.modified(); }
       } else if (phase === "explode") {
         var interval = Math.min(0.18, 3.5 / Math.max(1, finalPlan.steps.length));
         while (nextStep < finalPlan.steps.length && clock >= 0.3 + nextStep * interval) {
