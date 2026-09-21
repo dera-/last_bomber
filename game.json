@@ -232,6 +232,16 @@
       "width": 190,
       "height": 190
     },
+    "titleBgm": {
+      "type": "audio",
+      "path": "audio/title-bgm",
+      "duration": 30000,
+      "systemId": "music",
+      "loop": true,
+      "hint": {
+        "extensions": [".ogg", ".aac"]
+      }
+    },
     "gameBgm": {
       "type": "audio",
       "path": "audio/maoudamashii-bgm",

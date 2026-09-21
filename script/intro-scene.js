@@ -2,11 +2,13 @@
 var createUI = require("./ui");
 module.exports = function (shared, onStart) {
   var game = shared.game, imageIds = ["gameFont", "heroAnimation", "ghost", "sealBomb", "purify", "portraitIntro", "dialogueWindow"];
-  var scene = new g.Scene({ game: game, assetIds: imageIds });
+  var scene = new g.Scene({ game: game, assetIds: imageIds.concat(["titleBgm"]) });
   scene.onPointDownCapture.add(shared.recordInteraction);
   scene.onLoad.add(function () {
     var ui = createUI(scene, imageIds), view = ui.view, label = ui.label, set = ui.set, rect = ui.rect, number = ui.number, line = ui.line, ring = ui.ring, sprite = ui.sprite, drawHero = ui.drawHero, artwork = ui.artwork, windowImage = ui.windowImage;
     var clock = 0, duration = shared.duration;
+    var bgm = scene.asset.getAudioById("titleBgm").play(); bgm.changeVolume(shared.audio.bgm ? 0.14 : 0);
+    scene.onStateChange.add(function (state) { if (state === "before-destroyed") bgm.stop(); });
     rect(0, 0, 1280, 720, "#101b22");
     var overlay = new g.E({ scene: scene }); view.append(overlay);
     rect(24, 12, 1232, 696, "#0f1b21", overlay);
@@ -58,7 +60,9 @@ module.exports = function (shared, onStart) {
     var startButton = new g.E({ scene: scene, x: 750, y: 606, width: 420, height: 72, touchable: true }); overlay.append(startButton);
     rect(0, 0, 420, 72, "#496548", startButton);
     label("ゲーム開始", 110, 14, 36, "#ffffff", startButton);
-    ui.audioButtons(shared, 865, 28);
+    ui.audioButtons(shared, 865, 28, function (kind) {
+      if (kind === "bgm") bgm.changeVolume(shared.audio.bgm ? 0.14 : 0);
+    });
     var started = false;
     function startGame() { if (started) return; started = true; onStart(); }
     startButton.onPointDown.add(function () { shared.recordInteraction(); startGame(); });

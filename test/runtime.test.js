@@ -77,7 +77,7 @@ test('short host session reserves scene transition and settlement time',t=>{
 test('placement, chain, survival and dodge have separate sound assets',t=>{
   const h=harness(t);h.start();h.state.bombClock=2;
   h.state.update=function(){this.bombClock=0;this.add(50,'chain');this.add(100,'survival');this.add(30,'dodge');};
-  h.tick();assert.deepEqual(h.sounds.filter(s=>s.id!=='gameBgm').map(s=>s.id),['place','link','survival','dodge']);assert.equal(h.score,180);
+  h.tick();assert.deepEqual(h.sounds.filter(s=>s.id!=='gameBgm'&&s.id!=='titleBgm').map(s=>s.id),['place','link','survival','dodge']);assert.equal(h.score,180);
 });
 
 test('BGM stops before explosion and result ME plays once',t=>{
@@ -112,7 +112,11 @@ test('result chain count uses largest final group, not historical record',t=>{
 test('audio switches persist, mute music immediately and suppress SE and result ME',t=>{
  const h=harness(t,{largeChain:true});
  const button=text=>h.find(e=>e.touchable&&e.children.some(c=>c.text===text));
+ const titleMusic=h.sounds.find(s=>s.id==='titleBgm');assert.equal(titleMusic.volume,.14);
+ h.point(button('BGM ON'));assert.equal(titleMusic.volume,0);
+ h.point(button('BGM OFF'));assert.equal(titleMusic.volume,.14);
  h.point(button('BGM ON'));h.point(button('SE ON'));h.start();
+ assert.equal(titleMusic.volume,0);assert.ok(h.sounds.some(s=>s.id==='titleBgm'&&s.stopped));
  assert.ok(button('BGM OFF'));assert.ok(button('SE OFF'));
  const music=h.sounds.find(s=>s.id==='gameBgm');assert.equal(music.volume,0);
  const destination={...h.state.destination};h.point(button('BGM OFF'));assert.equal(music.volume,.14);assert.deepEqual(h.state.destination,destination);
